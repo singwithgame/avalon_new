@@ -121,17 +121,20 @@ function enterBoardMode(roomId) {
   }
 
   renderBoardLoading(boardRoot, roomId);
-  api.subscribeToRoomBoard(roomId, (boardData) => {
+  api.ensureAuth().finally(() => {
     if (appState.view !== 'board' || activeBoardRoomId !== roomId) return;
-    if (!boardData) {
-      renderBoardNotFound(boardRoot, roomId, boardNavCallbacks, false);
-      return;
-    }
-    if (boardData._error) {
-      renderBoardNotFound(boardRoot, roomId, boardNavCallbacks, true);
-      return;
-    }
-    renderBoardView(boardRoot, roomId, boardData);
+    api.subscribeToRoomBoard(roomId, (boardData) => {
+      if (appState.view !== 'board' || activeBoardRoomId !== roomId) return;
+      if (!boardData) {
+        renderBoardNotFound(boardRoot, roomId, boardNavCallbacks, false);
+        return;
+      }
+      if (boardData._error) {
+        renderBoardNotFound(boardRoot, roomId, boardNavCallbacks, true);
+        return;
+      }
+      renderBoardView(boardRoot, roomId, boardData);
+    });
   });
 }
 
@@ -150,6 +153,9 @@ function exitBoardMode() {
 }
 
 async function initPlayerApp() {
+  await api.ensureAuth();
+  if (parseBoardRoute(window.location.hash).isBoard) return;
+
   const savedSession = localStorage.getItem('avalon_session');
   if (!savedSession) {
     renderLobby();
@@ -215,12 +221,24 @@ function renderLobby() {
   updateHeader();
   renderLobbyView(viewContainer, {
     onJoin: async (nickname, roomCode) => {
+      const authUid = await api.ensureAuth();
       const room = await api.getRoom(roomCode);
       if (!room) return alert("존재하지 않는 방입니다.");
       if (room.gameState !== 'lobby') return alert("이미 게임이 진행 중입니다.");
 
+      const existingPlayers = Object.values(room.players || {});
+      if (existingPlayers.length >= 10) {
+        return alert("방 정원(최대 10명)이 가득 찼습니다.");
+      }
+      const normalizedNick = nickname.trim().toLowerCase();
+      if (existingPlayers.some(p => String(p?.nickname || '').trim().toLowerCase() === normalizedNick)) {
+        return alert("이미 같은 닉네임이 방에 있습니다. 다른 닉네임을 입력해주세요.");
+      }
+
       const { pubKeyPem, privKeyPem } = await createAndPersistPlayerKeyPair();
-      const userId = 'p_' + Date.now() + Math.floor(Math.random() * 1000);
+      const userId = (authUid && !room.players?.[authUid])
+        ? authUid
+        : ('p_' + Date.now() + Math.floor(Math.random() * 1000));
       await api.joinRoom(roomCode, userId, nickname, pubKeyPem);
 
       localStorage.setItem('avalon_session', JSON.stringify({
@@ -253,47 +271,55 @@ function renderLobby() {
       });
 
       document.getElementById('btnCancelPwd').onclick = () => modalOverlay.classList.add('hidden');
-      document.getElementById('btnConfirmPwd').onclick = async () => {
-        const pwd = document.getElementById('adminPwd').value;
-        let newCode = '';
-        let created = false;
-        let authFailed = false;
+      const confirmPwdBtn = document.getElementById('btnConfirmPwd');
+      confirmPwdBtn.onclick = async () => {
+        if (confirmPwdBtn.disabled) return;
+        confirmPwdBtn.disabled = true;
+        try {
+          const authUid = await api.ensureAuth();
+          const pwd = document.getElementById('adminPwd').value;
+          let newCode = '';
+          let created = false;
+          let authFailed = false;
 
-        // 충돌 시 최대 5회 재추첨
-        for (let attempt = 0; attempt < 5; attempt++) {
-          newCode = generateSixDigitRoomCode();
-          const res = await api.createRoom(newCode, pwd);
-          if (res.ok) {
-            created = true;
-            break;
+          // 충돌 시 최대 5회 재추첨
+          for (let attempt = 0; attempt < 5; attempt++) {
+            newCode = generateSixDigitRoomCode();
+            const res = await api.createRoom(newCode, pwd);
+            if (res.ok) {
+              created = true;
+              break;
+            }
+            if (res.reason !== 'exists') {
+              authFailed = true;
+              break;
+            }
           }
-          if (res.reason !== 'exists') {
-            authFailed = true;
-            break;
+
+          if (created) {
+            modalOverlay.classList.add('hidden');
+
+            const { pubKeyPem, privKeyPem } = await createAndPersistPlayerKeyPair();
+            const userId = authUid || ('p_' + Date.now() + Math.floor(Math.random() * 1000));
+            await api.joinRoom(newCode, userId, nickname, pubKeyPem);
+
+            localStorage.setItem('avalon_session', JSON.stringify({
+              roomId: newCode,
+              userId,
+              nickname,
+              privateKeyPem: privKeyPem
+            }));
+            appState.roomId = newCode;
+            appState.myUserId = userId;
+            appState.myNickname = nickname;
+            startRoomSync();
+          } else if (authFailed) {
+            alert("방 생성에 실패했습니다. 비밀번호를 확인해주세요.");
+          } else {
+            alert("방 코드 생성에 실패했습니다. 다시 시도해주세요.");
           }
-        }
-
-        if (created) {
-          modalOverlay.classList.add('hidden');
-
-          const { pubKeyPem, privKeyPem } = await createAndPersistPlayerKeyPair();
-          const userId = 'p_' + Date.now() + Math.floor(Math.random() * 1000);
-          await api.joinRoom(newCode, userId, nickname, pubKeyPem);
-
-          localStorage.setItem('avalon_session', JSON.stringify({
-            roomId: newCode,
-            userId,
-            nickname,
-            privateKeyPem: privKeyPem
-          }));
-          appState.roomId = newCode;
-          appState.myUserId = userId;
-          appState.myNickname = nickname;
-          startRoomSync();
-        } else if (authFailed) {
-          alert("방 생성에 실패했습니다. 비밀번호를 확인해주세요.");
-        } else {
-          alert("방 코드 생성에 실패했습니다. 다시 시도해주세요.");
+        } finally {
+          confirmPwdBtn.disabled = false;
         }
       };
     },
@@ -316,79 +342,87 @@ function renderLobby() {
       });
 
       document.getElementById('btnCancelHistoryPwd').onclick = () => modalOverlay.classList.add('hidden');
-      document.getElementById('btnConfirmHistoryPwd').onclick = async () => {
+      const confirmHistoryBtn = document.getElementById('btnConfirmHistoryPwd');
+      confirmHistoryBtn.onclick = async () => {
+        if (confirmHistoryBtn.disabled) return;
         const pwd = document.getElementById('historyPwd').value;
         if (!pwd) return alert("비밀번호를 입력하세요.");
 
-        const isValid = await api.verifyAdmin(pwd);
-        if (!isValid) {
-          alert("비밀번호가 일치하지 않거나 조회 권한이 없습니다.");
-          return;
-        }
-
-        modalOverlay.classList.add('hidden');
-
-        appState.view = 'history';
-        updateHeader();
-
-        appState.historyItems = [];
-        appState.historyLastKey = null;
-        appState.hasMoreHistory = true;
-        appState.isLoadingHistory = false;
-
-        const refreshHistoryView = (isInitial = false) => {
-          if (appState.view !== 'history') return;
-          renderHistoryView(viewContainer, appState.historyItems, {
-            onClose: () => { appState.historyItems = []; renderLobby(); },
-            onDelete: async (id) => {
-              await api.deleteGameHistory(id);
-              appState.historyItems = appState.historyItems.filter(([key]) => key !== id);
-              refreshHistoryView(true);
-            },
-            onLoadMore: async () => {
-              if (appState.isLoadingHistory || !appState.hasMoreHistory) return;
-              appState.isLoadingHistory = true;
-              try {
-                const data = await api.fetchHistoryPage(10, appState.historyLastKey);
-                let entries = Object.entries(data).sort((a, b) => a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0));
-                if (appState.historyLastKey) {
-                  entries = entries.filter(([key]) => key !== appState.historyLastKey);
-                }
-                if (entries.length === 0) {
-                  appState.hasMoreHistory = false;
-                } else {
-                  entries.reverse();
-                  appState.historyLastKey = entries[entries.length - 1][0];
-                  appState.historyItems.push(...entries);
-                }
-                refreshHistoryView(false);
-              } finally {
-                appState.isLoadingHistory = false;
-              }
-            },
-            hasMore: appState.hasMoreHistory,
-            isInitial: isInitial
-          });
-        };
-
-        appState.isLoadingHistory = true;
-        refreshHistoryView(true);
-
+        confirmHistoryBtn.disabled = true;
         try {
-          const data = await api.fetchHistoryPage(10);
-          let entries = Object.entries(data).sort((a, b) => a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0));
-          if (entries.length < 10) appState.hasMoreHistory = false;
-          entries.reverse();
-          if (entries.length > 0) {
-            appState.historyLastKey = entries[entries.length - 1][0];
-            appState.historyItems = entries;
+          await api.ensureAuth();
+          const isValid = await api.verifyAdmin(pwd);
+          if (!isValid) {
+            alert("비밀번호가 일치하지 않거나 조회 권한이 없습니다.");
+            return;
           }
-          refreshHistoryView(true);
-        } catch (err) {
-          console.error("Failed to fetch history:", err);
-          alert("게임 기록을 불러오는 중 오류가 발생했습니다: " + err.message);
-        } finally {
+
+          modalOverlay.classList.add('hidden');
+
+          appState.view = 'history';
+          updateHeader();
+
+          appState.historyItems = [];
+          appState.historyLastKey = null;
+          appState.hasMoreHistory = true;
           appState.isLoadingHistory = false;
+
+          const refreshHistoryView = (isInitial = false) => {
+            if (appState.view !== 'history') return;
+            renderHistoryView(viewContainer, appState.historyItems, {
+              onClose: () => { appState.historyItems = []; renderLobby(); },
+              onDelete: async (id) => {
+                await api.deleteGameHistory(id);
+                appState.historyItems = appState.historyItems.filter(([key]) => key !== id);
+                refreshHistoryView(true);
+              },
+              onLoadMore: async () => {
+                if (appState.isLoadingHistory || !appState.hasMoreHistory) return;
+                appState.isLoadingHistory = true;
+                try {
+                  const data = await api.fetchHistoryPage(10, appState.historyLastKey);
+                  let entries = Object.entries(data).sort((a, b) => a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0));
+                  if (appState.historyLastKey) {
+                    entries = entries.filter(([key]) => key !== appState.historyLastKey);
+                  }
+                  if (entries.length === 0) {
+                    appState.hasMoreHistory = false;
+                  } else {
+                    entries.reverse();
+                    appState.historyLastKey = entries[entries.length - 1][0];
+                    appState.historyItems.push(...entries);
+                  }
+                  refreshHistoryView(false);
+                } finally {
+                  appState.isLoadingHistory = false;
+                }
+              },
+              hasMore: appState.hasMoreHistory,
+              isInitial: isInitial
+            });
+          };
+
+          appState.isLoadingHistory = true;
+          refreshHistoryView(true);
+
+          try {
+            const data = await api.fetchHistoryPage(10);
+            let entries = Object.entries(data).sort((a, b) => a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0));
+            if (entries.length < 10) appState.hasMoreHistory = false;
+            entries.reverse();
+            if (entries.length > 0) {
+              appState.historyLastKey = entries[entries.length - 1][0];
+              appState.historyItems = entries;
+            }
+            refreshHistoryView(true);
+          } catch (err) {
+            console.error("Failed to fetch history:", err);
+            alert("게임 기록을 불러오는 중 오류가 발생했습니다: " + err.message);
+          } finally {
+            appState.isLoadingHistory = false;
+          }
+        } finally {
+          confirmHistoryBtn.disabled = false;
         }
       };
     },
@@ -501,13 +535,14 @@ function startRoomSync() {
 
     if (pData && appState.gameState !== 'lobby' && appState.isHost && !isProcessingTransition) {
       const total = pData.playerOrder?.length || 0;
+      const isConfirmPhase = appState.gameState === 'vote_result' || appState.gameState === 'quest_result';
 
-      if (pData.confirmations && Object.keys(pData.confirmations).length === total) {
+      if (total > 0 && isConfirmPhase && pData.confirmations && Object.keys(pData.confirmations).length === total) {
         const snapshotState = appState.gameState;
         scheduleHostTransition(1000, () => gameController.handlePhaseTransition(snapshotState, appState.playData));
-      } else if (appState.gameState === 'team_voting' && pData.votes && Object.keys(pData.votes).length === total) {
+      } else if (total > 0 && appState.gameState === 'team_voting' && pData.votes && Object.keys(pData.votes).length === total) {
         scheduleHostTransition(500, () => gameController.processTeamVotes());
-      } else if (appState.gameState === 'quest_voting' && pData.questVotes && pData.proposedTeam && Object.keys(pData.questVotes).length === pData.proposedTeam.length) {
+      } else if (appState.gameState === 'quest_voting' && pData.questVotes && pData.proposedTeam?.length > 0 && Object.keys(pData.questVotes).length === pData.proposedTeam.length) {
         scheduleHostTransition(1000, () => gameController.processQuestVotes());
       }
     }
@@ -551,6 +586,25 @@ function refreshCurrentView() {
       },
       onOpenBoard: (roomId) => {
         openPublicBoardWindow(roomId);
+      },
+      onLeaveRoom: async () => {
+        const leaveRoomId = appState.roomId;
+        const leaveUserId = appState.myUserId;
+        api.unsubscribeAll();
+        if (heartbeatInterval) {
+          clearInterval(heartbeatInterval);
+          heartbeatInterval = null;
+        }
+        localStorage.removeItem('avalon_session');
+        appState.roomId = null;
+        appState.myUserId = null;
+        appState.playersData = {};
+        appState.playData = null;
+        resetDecryptedRoleState();
+        if (leaveRoomId && leaveUserId) {
+          await api.leaveRoom(leaveRoomId, leaveUserId);
+        }
+        renderLobby();
       }
     });
   } else if (appState.view === 'game' && appState.playData) {

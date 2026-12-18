@@ -1,8 +1,8 @@
-import { db } from "../../firebase-config.js";
+import { db, ensureAnonymousAuth } from "../../firebase-config.js";
 import {
   ref, set, get, onValue, update, onDisconnect,
   query, endAt, push, runTransaction, serverTimestamp, limitToLast, orderByKey
-} from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+} from "firebase/database";
 import { sanitizeRoomForBoard } from "../utils/boardSanitizer.js";
 
 class FirebaseAPI {
@@ -78,6 +78,10 @@ class FirebaseAPI {
     }
   }
 
+  async ensureAuth() {
+    return ensureAnonymousAuth();
+  }
+
   async joinRoom(roomId, userId, nickname, publicKey = "") {
     const playerRef = ref(this.db, `rooms/${roomId}/players/${userId}`);
     await update(playerRef, {
@@ -88,6 +92,16 @@ class FirebaseAPI {
       isReady: false,
       lastActive: serverTimestamp()
     });
+  }
+
+  async leaveRoom(roomId, userId) {
+    const myOnlineRef = ref(this.db, `rooms/${roomId}/players/${userId}/isOnline`);
+    try {
+      await onDisconnect(myOnlineRef).cancel();
+    } catch {
+      // ignore if not connected
+    }
+    await set(ref(this.db, `rooms/${roomId}/players/${userId}`), null);
   }
 
   // --- Sync Listeners ---

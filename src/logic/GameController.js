@@ -8,6 +8,7 @@ export class GameController {
   constructor(api, getAppState) {
     this.api = api;
     this.getAppState = getAppState; // () => appState
+    this.isSavingHistory = false;
   }
 
   async decryptHostBackupRoles(pData) {
@@ -44,8 +45,8 @@ export class GameController {
     const updates = {};
     const hostEncryptedRoles = {};
 
-    for (let i = 0; i < playerIds.length; i++) {
-      const pId = playerIds[i];
+    // 플레이어별 직업 암호화를 병렬 처리해 시작 지연 최소화
+    await Promise.all(playerIds.map(async (pId, i) => {
       const role = roles[i];
       const secretList = [];
       const knownAllyIds = [];
@@ -72,7 +73,7 @@ export class GameController {
       }
 
       const payload = { role, secretList, knownAllyIds };
-      const pubKeyPem = appState.playersData[pId].publicKey;
+      const pubKeyPem = appState.playersData[pId]?.publicKey;
       if (pubKeyPem) {
         const encryptedPayload = await cryptoUtils.encryptData(pubKeyPem, payload);
         updates[`rooms/${appState.roomId}/players/${pId}/encryptedRole`] = encryptedPayload;
@@ -80,7 +81,7 @@ export class GameController {
       hostEncryptedRoles[pId] = role;
       updates[`rooms/${appState.roomId}/players/${pId}/role`] = null; // Remove plaintext role
       updates[`rooms/${appState.roomId}/players/${pId}/isReady`] = false;
-    }
+    }));
 
     const newPlayData = initializePlayData(playerIds);
     newPlayData.showBoardVoteHistory = Boolean(options?.showBoardVoteHistory);
@@ -129,10 +130,11 @@ export class GameController {
     const rawVotes = [];
     if (appState.myUserId === appState.currentHostId && pData.roomPrivateKey) {
       const roomPrivateKeyObj = await cryptoUtils.importPrivateKey(pData.roomPrivateKey);
-      for (const encVote of Object.values(pData.questVotes || {})) {
+      for (const [voterId, encVote] of Object.entries(pData.questVotes || {})) {
         if (typeof encVote === 'object' && encVote.encryptedAesKey) {
           const decryptedVoteStr = await cryptoUtils.decryptData(roomPrivateKeyObj, encVote);
           if (decryptedVoteStr) rawVotes.push(decryptedVoteStr);
+          else console.warn(`원정 투표 복호화 실패 (voter: ${voterId})`);
         } else {
           rawVotes.push(encVote);
         }
@@ -253,54 +255,59 @@ export class GameController {
 
   async handleGameOver() {
     const appState = this.getAppState();
-    if (appState.playData && appState.playData.historySaved) return;
+    if (this.isSavingHistory || (appState.playData && appState.playData.historySaved)) return;
+    this.isSavingHistory = true;
     const pData = appState.playData;
 
-    let rolesForHistory = pData.revealedRoles || {};
-    if (Object.keys(rolesForHistory).length === 0 && appState.myUserId === appState.currentHostId) {
-      rolesForHistory = await this.decryptHostBackupRoles(pData);
-    }
+    try {
+      let rolesForHistory = pData.revealedRoles || {};
+      if (Object.keys(rolesForHistory).length === 0 && appState.myUserId === appState.currentHostId) {
+        rolesForHistory = await this.decryptHostBackupRoles(pData);
+      }
 
-    const fakePlayersData = JSON.parse(JSON.stringify(appState.playersData));
-    for (const pId in fakePlayersData) {
-      if (rolesForHistory[pId]) fakePlayersData[pId].role = rolesForHistory[pId];
-      else fakePlayersData[pId].role = '??? (복호화 불가)';
-    }
+      const fakePlayersData = JSON.parse(JSON.stringify(appState.playersData));
+      for (const pId in fakePlayersData) {
+        if (rolesForHistory[pId]) fakePlayersData[pId].role = rolesForHistory[pId];
+        else fakePlayersData[pId].role = '??? (복호화 불가)';
+      }
 
-    const fakePlayData = JSON.parse(JSON.stringify(appState.playData));
-    const decryptedTimeline = fakePlayData.timeline || [];
-    if (appState.myUserId === appState.currentHostId && pData.roomPrivateKey) {
-      const roomPrivateKeyObj = await cryptoUtils.importPrivateKey(pData.roomPrivateKey);
-      for (let evt of decryptedTimeline) {
-        if (evt.type === 'quest_result' && evt.questVotes) {
-          const decryptedQVotes = {};
-          for (const [vId, encVote] of Object.entries(evt.questVotes)) {
-            if (typeof encVote === 'object' && encVote.encryptedAesKey) {
-              const dVote = await cryptoUtils.decryptData(roomPrivateKeyObj, encVote);
-              if (dVote) decryptedQVotes[vId] = dVote;
-            } else {
-              decryptedQVotes[vId] = encVote;
+      const fakePlayData = JSON.parse(JSON.stringify(appState.playData));
+      const decryptedTimeline = fakePlayData.timeline || [];
+      if (appState.myUserId === appState.currentHostId && pData.roomPrivateKey) {
+        const roomPrivateKeyObj = await cryptoUtils.importPrivateKey(pData.roomPrivateKey);
+        for (let evt of decryptedTimeline) {
+          if (evt.type === 'quest_result' && evt.questVotes) {
+            const decryptedQVotes = {};
+            for (const [vId, encVote] of Object.entries(evt.questVotes)) {
+              if (typeof encVote === 'object' && encVote.encryptedAesKey) {
+                const dVote = await cryptoUtils.decryptData(roomPrivateKeyObj, encVote);
+                if (dVote) decryptedQVotes[vId] = dVote;
+              } else {
+                decryptedQVotes[vId] = encVote;
+              }
             }
+            evt.questVotes = decryptedQVotes;
           }
-          evt.questVotes = decryptedQVotes;
         }
       }
+      fakePlayData.timeline = decryptedTimeline;
+
+      const md = generateMarkdownHistory(appState.roomId, fakePlayersData, fakePlayData);
+      const now = new Date();
+
+      await this.api.saveGameHistory({
+        roomId: appState.roomId,
+        date: now.toLocaleDateString('ko-KR') + ' ' + now.toLocaleTimeString('ko-KR'),
+        markdown: md
+      });
+
+      const finalUpdates = { historySaved: true };
+      if (!pData.revealedRoles && Object.keys(rolesForHistory).length > 0) {
+        finalUpdates.revealedRoles = rolesForHistory;
+      }
+      await this.api.updatePlayData(appState.roomId, finalUpdates);
+    } finally {
+      this.isSavingHistory = false;
     }
-    fakePlayData.timeline = decryptedTimeline;
-
-    const md = generateMarkdownHistory(appState.roomId, fakePlayersData, fakePlayData);
-    const now = new Date();
-
-    await this.api.saveGameHistory({
-      roomId: appState.roomId,
-      date: now.toLocaleDateString('ko-KR') + ' ' + now.toLocaleTimeString('ko-KR'),
-      markdown: md
-    });
-
-    const finalUpdates = { historySaved: true };
-    if (!pData.revealedRoles && Object.keys(rolesForHistory).length > 0) {
-      finalUpdates.revealedRoles = rolesForHistory;
-    }
-    await this.api.updatePlayData(appState.roomId, finalUpdates);
   }
 }

@@ -5,5 +5,15 @@ export default defineConfig({
   server: {
     port: 3000,
     open: false
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-firebase': ['firebase/app', 'firebase/database', 'firebase/auth'],
+          'vendor-markdown': ['marked', 'dompurify']
+        }
+      }
+    }
   }
 });

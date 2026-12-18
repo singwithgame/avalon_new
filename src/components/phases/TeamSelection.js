@@ -3,17 +3,18 @@ import { escapeHtml } from '../../utils/domUtils.js';
 import { QUEST_CAPACITY } from '../../logic/constants.js';
 
 export function renderTeamSelection(playData, playersData, myUserId) {
-  const isLeader = playData.playerOrder[playData.leaderIndex] === myUserId;
-  const currentQuestSize = QUEST_CAPACITY[playData.playerOrder.length][playData.currentQuest];
-  
+  const order = playData.playerOrder || [];
+  const isLeader = order[playData.leaderIndex] === myUserId;
+  const currentQuestSize = QUEST_CAPACITY[order.length]?.[playData.currentQuest] ?? 0;
+
   return `
     <div class="phase-box">
       <h3>원정대 구성 ( ${currentQuestSize}명 필요 )</h3>
       ${isLeader ? `
         <p class="subtitle">당신은 원정대장입니다. 대원을 지목하세요.</p>
         <div id="teamSelectionGrid" class="selection-grid">
-          ${playData.playerOrder.map(id => `
-            <label class="select-label"><input type="checkbox" value="${id}" class="team-checkbox"> ${escapeHtml(playersData[id].nickname)}</label>
+          ${order.map(id => `
+            <label class="select-label"><input type="checkbox" value="${escapeHtml(id)}" class="team-checkbox"> ${escapeHtml(playersData[id]?.nickname || '?')}</label>
           `).join('')}
         </div>
         <div style="text-align: center; margin-top: 25px;">
@@ -30,7 +31,8 @@ export function bindTeamSelectionEvents(playData, callbacks) {
   const checkboxes = document.querySelectorAll('.team-checkbox');
   const submitBtn = document.getElementById('submitTeamBtn');
   if (submitBtn) {
-    const required = QUEST_CAPACITY[playData.playerOrder.length][playData.currentQuest];
+    const order = playData.playerOrder || [];
+    const required = QUEST_CAPACITY[order.length]?.[playData.currentQuest] ?? 0;
 
     const updateSubmitBtn = () => {
       const checked = document.querySelectorAll('.team-checkbox:checked').length;
@@ -44,6 +46,8 @@ export function bindTeamSelectionEvents(playData, callbacks) {
 
     updateSubmitBtn();
     submitBtn.onclick = () => {
+      if (submitBtn.disabled) return;
+      submitBtn.disabled = true;
       const teamIds = Array.from(document.querySelectorAll('.team-checkbox:checked')).map(cb => cb.value);
       callbacks.onSubmitTeam(teamIds);
     };

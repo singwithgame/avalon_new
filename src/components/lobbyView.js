@@ -1,4 +1,3 @@
-import { escapeHtml } from '../utils/domUtils.js';
 export function renderLobbyView(container, callbacks) {
   container.innerHTML = `
     <div class="view-card animate-fade-in">
@@ -33,11 +32,23 @@ export function renderLobbyView(container, callbacks) {
     if (e.key === 'Enter') document.getElementById('joinRoomBtn').click();
   });
 
-  document.getElementById('joinRoomBtn').onclick = () => {
+  const joinBtn = document.getElementById('joinRoomBtn');
+  joinBtn.onclick = async () => {
+    if (joinBtn.disabled) return;
     const nick = document.getElementById('nicknameInput').value.trim();
     const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
     if (!nick || !code) return alert("닉네임과 방 코드를 입력해주세요.");
-    callbacks.onJoin(nick, code);
+    joinBtn.disabled = true;
+    const prevText = joinBtn.innerText;
+    joinBtn.innerText = '입장 중...';
+    try {
+      await callbacks.onJoin(nick, code);
+    } finally {
+      if (document.body.contains(joinBtn)) {
+        joinBtn.disabled = false;
+        joinBtn.innerText = prevText;
+      }
+    }
   };
 
   document.getElementById('createRoomBtn').onclick = () => {

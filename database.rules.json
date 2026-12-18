@@ -1,0 +1,42 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (newData.child('adminKey').val() === 'CHANGE_ME_ADMIN_PASSWORD' || (data.exists() && data.child('host').val() === auth.uid))",
+        "host": {
+          ".write": "auth != null && (!data.exists() || data.val() === auth.uid || data.parent().child('players').child(data.val()).child('isOnline').val() === false)"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && ($uid === auth.uid || data.parent().parent().child('host').val() === auth.uid)"
+          }
+        },
+        "playData": {
+          ".write": "auth != null && (data.parent().child('host').val() === auth.uid || data.parent().child('gameState').val() === 'team_selection' || data.parent().child('gameState').val() === 'assassin_phase')",
+          "votes": {
+            "$uid": {
+              ".write": "auth != null && $uid === auth.uid"
+            }
+          },
+          "questVotes": {
+            "$uid": {
+              ".write": "auth != null && $uid === auth.uid"
+            }
+          },
+          "confirmations": {
+            "$uid": {
+              ".write": "auth != null && $uid === auth.uid"
+            }
+          }
+        }
+      }
+    },
+    "past_games": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}

@@ -59,12 +59,15 @@ npm install
 ### 2. Firebase 연동
 1. [Firebase Console](https://console.firebase.google.com/)에서 새 프로젝트를 만들고 **Realtime Database**를 생성합니다.
 2. 웹 앱을 등록한 뒤 발급된 `firebaseConfig` 값을 루트의 [`firebase-config.js`](./firebase-config.js)에 입력합니다.
-3. Realtime Database 보안 규칙에 방 생성/기록 조회용 관리자 비밀번호 검증 규칙을 설정합니다.
+3. **(권장 보안 설정)** Firebase Console > **Authentication > Sign-in method**에서 **익명(Anonymous)** 로그인을 활성화하고, 루트의 [`database.rules.json`](./database.rules.json) 템플릿에서 `CHANGE_ME_ADMIN_PASSWORD`를 본인의 관리자 비밀번호로 변경해 Realtime Database 규칙에 적용합니다. *(익명 인증을 켜지 않은 기존 환경에서도 하위 호환으로 동작합니다.)*
 
 ### 3. 로컬 실행 및 테스트
 ```bash
 # 로컬 개발 서버 실행
 npm run dev
+
+# 경량 단위 테스트 (규칙·암호화·공용 보드 보안·XSS 검증)
+npm run test:unit
 
 # 프로덕션 빌드
 npm run build

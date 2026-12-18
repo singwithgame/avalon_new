@@ -62,6 +62,7 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
               <button id="deleteRoomBtn" class="btn-large btn-danger">방 폭파</button>
             </div>
           ` : ''}
+          <button id="leaveRoomBtn" type="button" class="btn-outline btn-sm" style="margin-top: 10px; width: 100%;">방 나가기</button>
         </div>
       </div>
     `;
@@ -86,6 +87,20 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
   readyBtn.className = `btn-large ${me.isReady ? 'btn-success' : 'btn-primary'}`;
   readyBtn.innerText = me.isReady ? '준비 완료 취소' : '준비하기';
   readyBtn.onclick = () => callbacks.onToggleReady(!me.isReady);
+
+  const leaveBtn = document.getElementById('leaveRoomBtn');
+  if (leaveBtn && callbacks.onLeaveRoom) {
+    leaveBtn.onclick = async () => {
+      if (leaveBtn.disabled) return;
+      if (!confirm("대기실에서 나가시겠습니까?")) return;
+      leaveBtn.disabled = true;
+      try {
+        await callbacks.onLeaveRoom();
+      } finally {
+        if (document.body.contains(leaveBtn)) leaveBtn.disabled = false;
+      }
+    };
+  }
 
   if (isHost) {
     const resetBtn = document.getElementById('resetRoomBtn');
@@ -119,11 +134,17 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
       startBtn.classList.replace('btn-accent', 'btn-primary');
     } else {
       startBtn.disabled = true;
-      startBtn.innerText = allOnline ? `시작 대기 (${playerCount}/5~10명 준비)` : "접속 대기 중...";
+      startBtn.innerText = allOnline
+        ? `시작 대기 (${readyCount}/${playerCount}명 준비 · 5~10인)`
+        : "접속 대기 중...";
       startBtn.classList.replace('btn-primary', 'btn-accent');
     }
 
-    startBtn.onclick = () => {
+    startBtn.onclick = async () => {
+      if (startBtn.disabled) return;
+      startBtn.disabled = true;
+      const prevText = startBtn.innerText;
+      startBtn.innerText = '게임 준비 중...';
       const options = {
         percival: document.getElementById('cbPercival').checked,
         morgana: document.getElementById('cbMorgana').checked,
@@ -131,7 +152,14 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
         oberon: document.getElementById('cbOberon').checked,
         showBoardVoteHistory: Boolean(document.getElementById('cbBoardVoteHistory')?.checked)
       };
-      callbacks.onStartGame(options);
+      try {
+        await callbacks.onStartGame(options);
+      } finally {
+        if (document.body.contains(startBtn)) {
+          startBtn.disabled = false;
+          startBtn.innerText = prevText;
+        }
+      }
     };
   }
 }

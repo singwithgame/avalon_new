@@ -6,8 +6,8 @@ export function renderScoreboard(playData, totalPlayers, playersData) {
   const results = playData.questResults || [];
   const details = playData.questDetails || [];
   
-  for(let i = 0; i < 5; i++) {
-    const qSize = QUEST_CAPACITY[totalPlayers][i];
+  for (let i = 0; i < 5; i++) {
+    const qSize = QUEST_CAPACITY[totalPlayers]?.[i] ?? '?';
     const failReq = (totalPlayers >= 7 && i === 3) ? 2 : 1;
     const result = results[i];
     const detail = details[i];
@@ -51,7 +51,7 @@ export function renderScoreboard(playData, totalPlayers, playersData) {
       <div class="player-order-list" style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 5px;">
         ${shiftedOrder.map((p, idx) => `
           <div class="order-item ${p.isCurrent ? 'current-leader' : ''}">
-            ${p.isCurrent ? '👑' : ''} ${escapeHtml(playersData[p.id].nickname)}
+            ${p.isCurrent ? '👑' : ''} ${escapeHtml(playersData[p.id]?.nickname || '?')}
           </div>
           ${idx < shiftedOrder.length - 1 ? '<span style="color: var(--text-muted);">▶</span>' : ''}
         `).join('')}
