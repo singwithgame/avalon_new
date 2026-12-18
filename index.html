@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, ">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>레지스탕스 아발론: 온라인</title>
   
   <!-- Fonts: Pretendard for all (Runway principle: single proprietary sans) -->
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/src/styles/main.css">
   <link rel="stylesheet" href="/src/styles/game.css">
   <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/src/styles/board.css">
 </head>
 <body class="dark-theme">
   <!-- Background Effect -->
@@ -25,6 +26,7 @@
         <h1 class="game-title">avalon</h1>
       </div>
       <div id="header-status" class="header-status">
+        <button id="headerBoardBtn" class="header-board-btn hidden" type="button" title="공용 보드 열기">공용 보드</button>
         <span class="header-phase-pill eyebrow">로딩 중...</span>
       </div>
     </header>
@@ -33,6 +35,9 @@
       <!-- Views will be dynamically injected here by main.js -->
     </main>
   </div>
+
+  <!-- 16:9 Public Shared Board Mount (Read-Only) -->
+  <div id="board-root" class="board-root hidden"></div>
 
   <!-- Global Modal for Admin Password / Alerts -->
   <div id="modal-overlay" class="modal-overlay hidden">

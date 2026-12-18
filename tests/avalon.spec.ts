@@ -49,11 +49,13 @@ test.describe.serial('레지스탕스 아발론 자동화 봇 시뮬레이션 (V
       await expect(initialHostPage.locator('#modal-overlay')).not.toHaveClass(/hidden/, { timeout: 1500 });
     }).toPass({ intervals: [500, 1000], timeout: 15000 });
     
-    await initialHostPage.fill('#adminPwd', 'dkqkffhs4028@'); 
+    const adminPwd = process.env.AVALON_ADMIN_PWD;
+    if (!adminPwd) throw new Error('AVALON_ADMIN_PWD 환경변수를 설정해주세요.');
+    await initialHostPage.fill('#adminPwd', adminPwd); 
     await initialHostPage.click('#btnConfirmPwd'); 
 
     // 자동 입장 후 방 코드 파싱
-    await expect(initialHostPage.locator('.card-header h2')).toHaveText(/방 코드: \d{4}/, { timeout: 15000 });
+    await expect(initialHostPage.locator('.card-header h2')).toHaveText(/방 코드: \d{6}/, { timeout: 15000 });
     const titleText = await initialHostPage.locator('.card-header h2').innerText();
     roomCode = titleText.replace('방 코드:', '').trim();
     console.log(`\n✅ 방 생성 완료 (코드: ${roomCode})`);

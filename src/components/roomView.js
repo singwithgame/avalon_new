@@ -1,5 +1,5 @@
 import { escapeHtml } from '../utils/domUtils.js';
-export function renderRoomView(container, roomId, myUserId, playersData, isHost, callbacks) {
+export function renderRoomView(container, roomId, myUserId, playersData, isHost, hostId, callbacks) {
   const playerCount = Object.keys(playersData).length;
   let readyCount = 0;
   let allOnline = true;
@@ -9,7 +9,7 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
     if (p.isOnline === false) allOnline = false;
     
     const isMe = id === myUserId;
-    const isHostMarker = p.isHost || (currentHost(playersData) === id) ? '👑' : ''; 
+    const isHostMarker = id === hostId ? '👑' : '';
     let statusClass = p.isOnline === false ? 'offline' : (p.isReady ? 'ready' : 'wait');
     let statusText = p.isOnline === false ? '오프라인' : (p.isReady ? '준비 완료' : '대기 중');
     
@@ -32,7 +32,13 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
       <div class="view-card room-card animate-fade-in">
         <div class="card-header">
           <span class="step-badge">대기실</span>
-          <h2>방 코드: ${roomId}</h2>
+          <h2>방 코드: ${escapeHtml(roomId)}</h2>
+        </div>
+        <div class="board-launch-row">
+          <button id="openBoardBtn" type="button" class="btn-board-launch">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            공용 보드 열기
+          </button>
         </div>
         <div class="player-list-box" id="playerListBox"></div>
         ${isHost ? `
@@ -43,6 +49,8 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
             <label class="checkbox-label"><input type="checkbox" id="cbMorgana"> 모르가나 (악) <span class="rec-badge" id="recM" style="display:none">추천</span></label>
             <label class="checkbox-label"><input type="checkbox" id="cbMordred"> 모드레드 (악) <span class="rec-badge" id="recMo" style="display:none">추천</span></label>
             <label class="checkbox-label"><input type="checkbox" id="cbOberon"> 오베론 (악) <span class="rec-badge" id="recO" style="display:none">추천</span></label>
+            <div style="height: 1px; background: rgba(255, 255, 255, 0.1); margin: 10px 0;"></div>
+            <label class="checkbox-label"><input type="checkbox" id="cbBoardVoteHistory"> 공용 보드 투표 기록 표시</label>
           </div>
         ` : ''}
         <div class="room-actions">
@@ -62,12 +70,17 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
     const hasHostBox = !!document.getElementById('hostSettingsBox');
     if (isHost !== hasHostBox) {
       container.innerHTML = '';
-      return renderRoomView(container, roomId, myUserId, playersData, isHost, callbacks);
+      return renderRoomView(container, roomId, myUserId, playersData, isHost, hostId, callbacks);
     }
   }
 
   // DOM 업데이트 (깜박임 방지)
   document.getElementById('playerListBox').innerHTML = playersHtml;
+
+  const openBoardBtn = document.getElementById('openBoardBtn');
+  if (openBoardBtn && callbacks.onOpenBoard) {
+    openBoardBtn.onclick = () => callbacks.onOpenBoard(roomId);
+  }
   
   const readyBtn = document.getElementById('toggleReadyBtn');
   readyBtn.className = `btn-large ${me.isReady ? 'btn-success' : 'btn-primary'}`;
@@ -115,17 +128,10 @@ export function renderRoomView(container, roomId, myUserId, playersData, isHost,
         percival: document.getElementById('cbPercival').checked,
         morgana: document.getElementById('cbMorgana').checked,
         mordred: document.getElementById('cbMordred').checked,
-        oberon: document.getElementById('cbOberon').checked
+        oberon: document.getElementById('cbOberon').checked,
+        showBoardVoteHistory: Boolean(document.getElementById('cbBoardVoteHistory')?.checked)
       };
       callbacks.onStartGame(options);
     };
   }
-}
-
-function currentHost(playersData) {
-  // Find the host in playersData just for displaying the crown marker properly
-  // Since we don't have the host ID directly passed in the easiest way, we can scan
-  let hostId = null;
-  // Note: the original logic passed host ID dynamically via main.js, but since playersData might contain isHost flag (actually it doesn't by default), let's just ignore the marker if it's too complex or just check. We will handle it in the marker logic above using isHost flag or we can just pass hostId as an argument.
-  return null;
 }

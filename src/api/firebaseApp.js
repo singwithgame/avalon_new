@@ -1,15 +1,16 @@
 import { db } from "../../firebase-config.js";
-import { 
-  ref, set, get, onValue, update, onDisconnect, 
-  query, orderByChild, endAt, push, runTransaction, serverTimestamp, limitToLast, orderByKey 
+import {
+  ref, set, get, onValue, update, onDisconnect,
+  query, endAt, push, runTransaction, serverTimestamp, limitToLast, orderByKey
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+import { sanitizeRoomForBoard } from "../utils/boardSanitizer.js";
 
 class FirebaseAPI {
   constructor() {
     this.db = db;
     this.listeners = {};
     this.serverTimeOffset = 0;
-    
+
     // 서버 시간 동기화
     onValue(ref(this.db, '.info/serverTimeOffset'), (snap) => {
       this.serverTimeOffset = snap.val() || 0;
@@ -20,8 +21,7 @@ class FirebaseAPI {
   setupPresence(roomId, userId) {
     const connectedRef = ref(this.db, '.info/connected');
     const myOnlineRef = ref(this.db, `rooms/${roomId}/players/${userId}/isOnline`);
-    
-    // 리스너 추적
+
     if (this.listeners['presence']) this.listeners['presence']();
     this.listeners['presence'] = onValue(connectedRef, (snap) => {
       if (snap.val() === true) {
@@ -32,8 +32,8 @@ class FirebaseAPI {
   }
 
   updateHeartbeat(roomId, userId) {
-    return update(ref(this.db, `rooms/${roomId}/players/${userId}`), { 
-      lastActive: serverTimestamp() 
+    return update(ref(this.db, `rooms/${roomId}/players/${userId}`), {
+      lastActive: serverTimestamp()
     });
   }
 
@@ -43,24 +43,23 @@ class FirebaseAPI {
     return snapshot.exists() ? snapshot.val() : null;
   }
 
-  async checkAdminPassword(roomId, adminKey) {
-    // 룸이 생성될 때 adminKey를 같이 넣게 되며, 클라이언트는 이를 통해 쓰기 권한을 얻음
-    // 보안 규칙에 의해 틀린 adminKey로 쓰기를 시도하면 권한 거부됨
-    return true; // 클라이언트 단 검증보다는 쓰기 시도시 에러로 캐치
-  }
-
   async createRoom(roomId, adminKey) {
-    // DB 룰에 의해 adminKey가 맞아야 생성 가능
+    // 기존 방 코드와 충돌하지 않도록 사전 확인 후 생성 (DB 룰에 의해 adminKey가 맞아야 생성 가능)
     try {
-      await set(ref(this.db, `rooms/${roomId}`), {
+      const roomRef = ref(this.db, `rooms/${roomId}`);
+      const existing = await get(roomRef);
+      if (existing.exists()) {
+        return { ok: false, reason: 'exists' };
+      }
+      await set(roomRef, {
         createdAt: serverTimestamp(),
         adminKey: adminKey,
         gameState: 'lobby'
       });
-      return true;
+      return { ok: true };
     } catch (error) {
       console.error("방 생성 실패 (비밀번호 오류 또는 권한 없음):", error);
-      return false;
+      return { ok: false, reason: 'auth' };
     }
   }
 
@@ -91,11 +90,6 @@ class FirebaseAPI {
     });
   }
 
-  async cleanupOldRooms() {
-    // 클라이언트 사이드 청소는 대역폭 낭비 및 지연을 유발하므로 폐기.
-    // 서버 측 TTL(Time-To-Live) 또는 Cloud Functions에서 처리 권장.
-  }
-
   // --- Sync Listeners ---
   subscribeToHost(roomId, callback) {
     if (this.listeners['host']) this.listeners['host']();
@@ -117,27 +111,47 @@ class FirebaseAPI {
     this.listeners['playData'] = onValue(ref(this.db, `rooms/${roomId}/playData`), (snap) => callback(snap.val()));
   }
 
+  subscribeToRoomBoard(roomId, callback) {
+    if (this.listeners['boardRoom']) this.listeners['boardRoom']();
+    this.listeners['boardRoom'] = onValue(
+      ref(this.db, `rooms/${roomId}`),
+      (snap) => {
+        if (!snap.exists()) {
+          callback(null);
+          return;
+        }
+        callback(sanitizeRoomForBoard(snap.val()));
+      },
+      (error) => {
+        console.error("공용 보드 동기화 오류:", error);
+        callback({ _error: true });
+      }
+    );
+  }
+
   // --- Transactions & Updates ---
   async claimHost(roomId, currentHostId, myUserId, playersData) {
     const estimatedServerTime = Date.now() + this.serverTimeOffset;
     const hostData = playersData ? playersData[currentHostId] : null;
-    
+
     // 호스트가 없거나, Firebase 상에서 완전히 오프라인으로 판정(isOnline === false)되었을 때만 탈취
-    // (모바일 환경 백그라운드 전환 시 잦은 방장 탈취 현상 방지)
     const isHostOffline = hostData ? (hostData.isOnline === false) : false;
     const isHostUnresponsive = hostData ? (estimatedServerTime - (hostData.lastActive || 0) > 180000) : false; // 3분 무응답
 
     if (!currentHostId || !hostData || isHostOffline || isHostUnresponsive) {
-      // 10명의 클라이언트가 동시에 트랜잭션을 발생시키는 것을 방지하기 위해 랜덤 딜레이 적용
       const delay = Math.floor(Math.random() * 2000);
       setTimeout(async () => {
-        const currentHostSnap = await get(ref(this.db, `rooms/${roomId}/host`));
-        if (currentHostSnap.val() && currentHostSnap.val() !== currentHostId) return; // 이미 다른 누군가가 탈취함
+        try {
+          const currentHostSnap = await get(ref(this.db, `rooms/${roomId}/host`));
+          if (currentHostSnap.val() && currentHostSnap.val() !== currentHostId) return;
 
-        await runTransaction(ref(this.db, `rooms/${roomId}/host`), (inDbHost) => {
-          if (inDbHost === currentHostId || !inDbHost) return myUserId;
-          return; // 변경 안함
-        });
+          await runTransaction(ref(this.db, `rooms/${roomId}/host`), (inDbHost) => {
+            if (inDbHost === currentHostId || !inDbHost) return myUserId;
+            return;
+          });
+        } catch (err) {
+          console.warn("호스트 인계 트랜잭션 실패:", err);
+        }
       }, delay);
     }
   }
@@ -149,7 +163,7 @@ class FirebaseAPI {
   async updatePlayData(roomId, newData) {
     await update(ref(this.db, `rooms/${roomId}/playData`), newData);
   }
-  
+
   async overwritePlayData(roomId, fullData) {
     await set(ref(this.db, `rooms/${roomId}/playData`), fullData);
   }

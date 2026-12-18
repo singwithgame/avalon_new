@@ -9,7 +9,7 @@ export function renderLobbyView(container, callbacks) {
       
       <div class="section-block">
         <input type="text" id="nicknameInput" class="input-modern" placeholder="닉네임 입력 (최대 8자)" maxlength="8" />
-        <input type="text" id="roomCodeInput" class="input-modern" placeholder="방 코드 4자리" maxlength="4" />
+        <input type="text" id="roomCodeInput" class="input-modern" placeholder="방 코드 6자리" maxlength="6" />
       </div>
 
       <div class="setup-actions">
@@ -20,7 +20,8 @@ export function renderLobbyView(container, callbacks) {
       
       <div class="action-row">
         <button id="createRoomBtn" class="btn-outline btn-sm">방 만들기</button>
-        <button id="openHistoryBtn" class="btn-outline btn-sm">게임 기록 조회</button>
+        <button id="openBoardFromLobbyBtn" class="btn-outline btn-sm">공용 보드</button>
+        <button id="openHistoryBtn" class="btn-outline btn-sm">게임 기록</button>
       </div>
     </div>
   `;
@@ -45,4 +46,11 @@ export function renderLobbyView(container, callbacks) {
     callbacks.onCreateRoom(nick);
   };
   document.getElementById('openHistoryBtn').onclick = () => callbacks.onOpenHistory();
+  const openBoardBtn = document.getElementById('openBoardFromLobbyBtn');
+  if (openBoardBtn && callbacks.onOpenBoard) {
+    openBoardBtn.onclick = () => {
+      const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+      callbacks.onOpenBoard(code);
+    };
+  }
 }

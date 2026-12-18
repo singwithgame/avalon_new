@@ -1,0 +1,1124 @@
+/* ==========================================================================
+   PUBLIC SHARED BOARD (16:9 Landscape · Read-Only · Runway Cinematic Dark)
+   Scoped strictly to body.board-mode and .board-* to preserve mobile play.
+   ========================================================================== */
+
+body.board-mode {
+  margin: 0;
+  padding: 0;
+  inline-size: 100%;
+  block-size: 100dvb;
+  min-block-size: 100dvb;
+  overflow: clip;
+  background-color: #050505;
+  display: grid;
+  place-items: center;
+}
+
+body.board-mode #app,
+body.board-mode #versionWatermark,
+body.board-mode #modal-overlay {
+  display: none !important;
+}
+
+.board-root {
+  inline-size: 100%;
+  block-size: 100dvb;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+}
+
+.board-root.hidden {
+  display: none !important;
+}
+
+/* Exact 16:9 responsive stage that never overflows viewport on either axis */
+.board-stage {
+  --board-bg: #0a0a0a;
+  --board-panel: #111111;
+  --board-panel-elevated: #171717;
+  --board-border: rgba(255, 255, 255, 0.1);
+  --board-border-soft: rgba(255, 255, 255, 0.06);
+  --board-gold: #d4af37;
+  --board-gold-soft: rgba(212, 175, 55, 0.14);
+  --board-good: #52b7b2;
+  --board-good-soft: rgba(69, 162, 158, 0.16);
+  --board-evil: #e85d50;
+  --board-evil-soft: rgba(231, 76, 60, 0.16);
+
+  aspect-ratio: 16 / 9;
+  inline-size: min(100dvw, calc(100dvb * 16 / 9));
+  block-size: min(100dvb, calc(100dvw * 9 / 16));
+  container: board / size;
+  background: var(--board-bg);
+  border: 1px solid var(--board-border-soft);
+  box-sizing: border-box;
+  padding: clamp(10px, 1.5cqi, 24px) clamp(14px, 2cqi, 32px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(8px, 1.2cqb, 18px);
+  overflow: clip;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- Top Bar ---------------- */
+.board-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(8px, 1.2cqi, 20px);
+  padding-block-end: clamp(6px, 1cqb, 14px);
+  border-block-end: 1px solid var(--board-border);
+  min-inline-size: 0;
+}
+
+.board-brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1cqi, 14px);
+  min-inline-size: 0;
+}
+
+.board-wordmark {
+  font-size: clamp(1rem, 1.75cqi, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.board-mode-badge {
+  font-size: clamp(0.65rem, 0.85cqi, 0.85rem);
+  font-weight: 500;
+  color: var(--stone);
+  padding: 0.3em 0.75em;
+  border-radius: 9999px;
+  border: 1px solid var(--board-border);
+  background: var(--board-panel);
+  white-space: nowrap;
+}
+
+.board-room-meta {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1cqi, 16px);
+}
+
+.board-room-code-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0.9em;
+  border-radius: 9999px;
+  background: var(--board-panel-elevated);
+  border: 1px solid var(--board-border);
+  font-size: clamp(0.75rem, 1.05cqi, 1.05rem);
+}
+
+.board-room-code-label {
+  color: var(--stone);
+  font-size: 0.82em;
+}
+
+.board-room-code-pill strong {
+  color: var(--ink);
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+
+.board-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: clamp(0.65rem, 0.85cqi, 0.85rem);
+  color: var(--stone);
+  white-space: nowrap;
+}
+
+.board-sync-dot {
+  inline-size: 0.55em;
+  block-size: 0.55em;
+  border-radius: 50%;
+  background: var(--board-good);
+  box-shadow: 0 0 8px rgba(82, 183, 178, 0.75);
+}
+
+.board-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.9cqi, 14px);
+}
+
+.board-phase-badge {
+  font-size: clamp(0.72rem, 0.95cqi, 0.95rem);
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0.35em 0.9em;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.board-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--board-panel);
+  color: var(--graphite);
+  border: 1px solid var(--board-border);
+  border-radius: 9999px;
+  padding: 0.45em;
+  font-size: clamp(0.68rem, 0.85cqi, 0.85rem);
+}
+
+.board-icon-btn:hover {
+  background: var(--board-panel-elevated);
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* ---------------- Main 2-Column Body ---------------- */
+.board-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2.08fr) minmax(0, 1fr);
+  gap: clamp(10px, 1.5cqi, 24px);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.board-main-col {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: clamp(8px, 1.2cqb, 18px);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.board-lobby-col {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.board-side-col {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+/* ---------------- Shared Panel Primitives ---------------- */
+.board-tracks-panel,
+.board-spotlight,
+.board-players-panel,
+.board-log-panel,
+.board-lobby-hero {
+  background: var(--board-panel);
+  border: 1px solid var(--board-border);
+  border-radius: clamp(8px, 0.9cqi, 14px);
+  box-sizing: border-box;
+}
+
+.board-panel-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: clamp(6px, 0.9cqb, 12px);
+}
+
+.board-panel-title {
+  margin: 0;
+  font-size: clamp(0.82rem, 1.1cqi, 1.15rem);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.board-panel-meta {
+  font-size: clamp(0.66rem, 0.82cqi, 0.84rem);
+  color: var(--stone);
+}
+
+.board-eyebrow {
+  display: block;
+  font-size: clamp(0.64rem, 0.82cqi, 0.84rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
+.board-good-text { color: var(--board-good); }
+.board-evil-text { color: var(--board-evil); }
+
+/* ---------------- Quest Track & Rejection Strip ---------------- */
+.board-tracks-panel {
+  padding: clamp(10px, 1.3cqb, 18px) clamp(12px, 1.5cqi, 22px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.2cqb, 16px);
+}
+
+.board-tracks-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.board-score-summary {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.8cqi, 12px);
+}
+
+.board-score-chip {
+  font-size: clamp(0.76rem, 1.05cqi, 1.05rem);
+  font-weight: 500;
+  padding: 0.25em 0.75em;
+  border-radius: 9999px;
+  border: 1px solid var(--board-border);
+}
+
+.board-score-chip.is-good {
+  background: var(--board-good-soft);
+  border-color: rgba(82, 183, 178, 0.45);
+  color: var(--ink);
+}
+
+.board-score-chip.is-evil {
+  background: var(--board-evil-soft);
+  border-color: rgba(232, 93, 80, 0.45);
+  color: var(--ink);
+}
+
+.board-score-chip strong {
+  font-size: 1.15em;
+  margin-inline-start: 0.25em;
+}
+
+.board-score-divider {
+  color: var(--stone);
+  font-weight: 600;
+}
+
+.board-score-target {
+  font-size: clamp(0.66rem, 0.82cqi, 0.82rem);
+  color: var(--stone);
+}
+
+.board-rejection-strip {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.8cqi, 12px);
+  padding: 0.3em 0.8em;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--board-border-soft);
+}
+
+.board-rejection-strip.is-danger {
+  background: var(--board-evil-soft);
+  border-color: rgba(232, 93, 80, 0.5);
+}
+
+.board-rej-label {
+  font-size: clamp(0.66rem, 0.82cqi, 0.84rem);
+  color: var(--stone);
+}
+
+.board-rej-dots {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 0.45cqi, 7px);
+}
+
+.board-rej-dot {
+  inline-size: clamp(18px, 1.65cqi, 26px);
+  block-size: clamp(18px, 1.65cqi, 26px);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(0.64rem, 0.78cqi, 0.8rem);
+  font-weight: 600;
+  color: var(--stone);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--board-border);
+}
+
+.board-rej-dot.is-fatal {
+  border-style: dashed;
+  border-color: rgba(232, 93, 80, 0.45);
+}
+
+.board-rej-dot.is-filled {
+  background: var(--board-evil);
+  border-color: var(--board-evil);
+  color: #ffffff;
+}
+
+.board-rej-count {
+  font-size: clamp(0.74rem, 0.95cqi, 0.95rem);
+  color: var(--ink);
+}
+
+.board-quest-track {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(6px, 0.9cqi, 14px);
+}
+
+.board-quest-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 0.6cqb, 8px);
+  padding: clamp(6px, 0.9cqb, 12px) clamp(4px, 0.5cqi, 8px);
+  border-radius: clamp(6px, 0.7cqi, 10px);
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--board-border-soft);
+}
+
+.board-quest-node.is-active {
+  background: var(--board-gold-soft);
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+.board-quest-node.is-good {
+  background: rgba(69, 162, 158, 0.1);
+  border-color: rgba(82, 183, 178, 0.4);
+}
+
+.board-quest-node.is-evil {
+  background: rgba(231, 76, 60, 0.1);
+  border-color: rgba(232, 93, 80, 0.4);
+}
+
+.board-quest-round {
+  font-size: clamp(0.6rem, 0.76cqi, 0.78rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--stone);
+}
+
+.board-quest-circle {
+  inline-size: clamp(42px, 4.4cqi, 68px);
+  block-size: clamp(42px, 4.4cqi, 68px);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--board-panel-elevated);
+  border: 2px solid var(--board-border);
+  color: var(--ink);
+}
+
+.board-quest-node.is-active .board-quest-circle {
+  border-color: var(--board-gold);
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.25);
+}
+
+.board-quest-node.is-good .board-quest-circle {
+  background: var(--board-good-soft);
+  border-color: var(--board-good);
+}
+
+.board-quest-node.is-evil .board-quest-circle {
+  background: var(--board-evil-soft);
+  border-color: var(--board-evil);
+}
+
+.board-quest-circle-main {
+  font-size: clamp(0.78rem, 1.15cqi, 1.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.board-quest-circle-cap {
+  font-size: clamp(0.58rem, 0.72cqi, 0.74rem);
+  color: var(--graphite);
+}
+
+.board-quest-sub {
+  font-size: clamp(0.62rem, 0.8cqi, 0.82rem);
+  color: var(--graphite);
+  white-space: nowrap;
+}
+
+.board-quest-sub.is-two-fail {
+  color: var(--board-evil);
+  font-weight: 600;
+}
+
+/* ---------------- Active Phase Spotlight ---------------- */
+.board-spotlight {
+  padding: clamp(10px, 1.4cqb, 18px) clamp(14px, 1.6cqi, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 1.4cqi, 20px);
+  background: var(--board-panel-elevated);
+  border-inline-start: 3px solid rgba(255, 255, 255, 0.35);
+}
+
+.board-spotlight.is-gold {
+  border-inline-start-color: var(--board-gold);
+}
+
+.board-spotlight.is-good {
+  border-inline-start-color: var(--board-good);
+}
+
+.board-spotlight.is-evil {
+  border-inline-start-color: var(--board-evil);
+}
+
+.board-spotlight-copy {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.6cqb, 8px);
+  min-inline-size: 0;
+}
+
+.board-spotlight-title {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.55cqi, 1.65rem);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.board-spotlight-sub {
+  margin: 0;
+  font-size: clamp(0.72rem, 0.95cqi, 0.95rem);
+  color: var(--graphite);
+}
+
+.board-team-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(5px, 0.6cqi, 8px);
+  margin-block-start: 2px;
+}
+
+.board-team-chip {
+  font-size: clamp(0.72rem, 0.95cqi, 0.95rem);
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 0.2em 0.7em;
+  border-radius: 9999px;
+}
+
+.board-spotlight-aside {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.7cqi, 10px);
+  flex-shrink: 0;
+}
+
+.board-metric-pill {
+  font-size: clamp(0.74rem, 0.98cqi, 1rem);
+  font-weight: 500;
+  color: var(--graphite);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--board-border);
+  border-radius: 9999px;
+  padding: 0.35em 0.9em;
+  white-space: nowrap;
+}
+
+.board-metric-pill strong {
+  color: var(--ink);
+  margin-inline-start: 0.25em;
+}
+
+.board-metric-pill.is-good {
+  background: var(--board-good-soft);
+  border-color: rgba(82, 183, 178, 0.45);
+  color: var(--ink);
+}
+
+.board-metric-pill.is-evil {
+  background: var(--board-evil-soft);
+  border-color: rgba(232, 93, 80, 0.45);
+  color: var(--ink);
+}
+
+/* ---------------- Players Grid ---------------- */
+.board-players-panel {
+  padding: clamp(10px, 1.3cqb, 18px) clamp(12px, 1.5cqi, 22px);
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.board-players-grid {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--player-cols, 5), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(6px, 0.9cqi, 12px);
+}
+
+.board-player-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(8px, 1.1cqb, 14px) clamp(8px, 1cqi, 14px);
+  border-radius: clamp(6px, 0.75cqi, 10px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--board-border-soft);
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.board-player-card.is-leader {
+  background: var(--board-gold-soft);
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+.board-player-card.is-on-team {
+  border-color: rgba(82, 183, 178, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(82, 183, 178, 0.2);
+}
+
+.board-player-card.is-assassinated {
+  background: var(--board-evil-soft);
+  border-color: var(--board-evil);
+}
+
+.board-player-card.is-offline {
+  opacity: 0.48;
+}
+
+.board-player-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-seat-num {
+  font-size: clamp(0.62rem, 0.78cqi, 0.8rem);
+  font-weight: 700;
+  color: var(--stone);
+  min-inline-size: 1.2em;
+}
+
+.board-card-tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.board-tag-gold,
+.board-tag-team,
+.board-tag-muted {
+  font-size: clamp(0.58rem, 0.72cqi, 0.74rem);
+  font-weight: 700;
+  padding: 0.15em 0.5em;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.board-tag-gold {
+  background: rgba(212, 175, 55, 0.25);
+  color: #f3d576;
+}
+
+.board-tag-team {
+  background: var(--board-good-soft);
+  color: #8ee3de;
+}
+
+.board-tag-muted {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--stone);
+}
+
+.board-online-dot {
+  margin-inline-start: auto;
+  inline-size: 0.45em;
+  block-size: 0.45em;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.board-online-dot.online { background: var(--board-good); }
+.board-online-dot.offline { background: var(--board-evil); }
+
+.board-player-nick {
+  font-size: clamp(0.84rem, 1.25cqi, 1.32rem);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: clip;
+  text-overflow: ellipsis;
+  margin-block: clamp(2px, 0.4cqb, 6px);
+}
+
+.board-player-status-pill {
+  align-self: flex-start;
+  font-size: clamp(0.64rem, 0.82cqi, 0.84rem);
+  font-weight: 600;
+  padding: 0.2em 0.65em;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--graphite);
+  white-space: nowrap;
+}
+
+.board-player-status-pill.is-ready,
+.board-player-status-pill.is-done,
+.board-player-status-pill.is-good {
+  background: var(--board-good-soft);
+  color: #96eae5;
+}
+
+.board-player-status-pill.is-evil,
+.board-player-status-pill.is-offline {
+  background: var(--board-evil-soft);
+  color: #ff9c93;
+}
+
+.board-player-status-pill.is-gold {
+  background: rgba(212, 175, 55, 0.22);
+  color: #f3d576;
+}
+
+.board-player-status-pill.is-waiting {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--stone);
+}
+
+.board-empty-roster {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  color: var(--stone);
+  font-size: clamp(0.85rem, 1.1cqi, 1.1rem);
+}
+
+/* ---------------- Lobby Hero on Shared Board ---------------- */
+.board-lobby-hero {
+  padding: clamp(12px, 1.8cqb, 24px) clamp(14px, 1.8cqi, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4cqb, 18px);
+}
+
+.board-lobby-code-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.board-hero-code {
+  font-size: clamp(2rem, 4.4cqi, 4.5rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  line-height: 1.05;
+}
+
+.board-lobby-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1cqi, 14px);
+}
+
+.board-stat-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--board-border-soft);
+  border-radius: 8px;
+  padding: clamp(8px, 1cqb, 12px) clamp(10px, 1.1cqi, 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.board-stat-label {
+  font-size: clamp(0.64rem, 0.8cqi, 0.82rem);
+  color: var(--stone);
+}
+
+.board-stat-value {
+  font-size: clamp(0.92rem, 1.3cqi, 1.35rem);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.board-stat-sub {
+  font-size: 0.78em;
+  font-weight: 400;
+  color: var(--stone);
+}
+
+.board-lobby-quest-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block-start: clamp(6px, 0.9cqb, 12px);
+  border-block-start: 1px solid var(--board-border-soft);
+}
+
+.board-preview-label {
+  font-size: clamp(0.68rem, 0.85cqi, 0.86rem);
+  color: var(--stone);
+  white-space: nowrap;
+}
+
+.board-preview-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(4px, 0.6cqi, 8px);
+}
+
+.board-preview-pill {
+  font-size: clamp(0.68rem, 0.85cqi, 0.86rem);
+  padding: 0.2em 0.65em;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--board-border-soft);
+  color: var(--graphite);
+}
+
+.board-preview-pill strong { color: var(--ink); }
+.board-preview-pill em { font-style: normal; font-weight: 600; }
+
+/* ---------------- Right Column: Public Event Log & Guide ---------------- */
+.board-log-panel {
+  flex: 1;
+  min-block-size: 0;
+  padding: clamp(10px, 1.3cqb, 18px) clamp(12px, 1.4cqi, 20px);
+  display: flex;
+  flex-direction: column;
+}
+
+.board-log-list {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 0.9cqb, 10px);
+  padding-inline-end: 4px;
+}
+
+.board-log-list::-webkit-scrollbar { inline-size: 5px; }
+.board-log-list::-webkit-scrollbar-track { background: transparent; }
+.board-log-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.board-log-item {
+  padding: clamp(8px, 1cqb, 12px) clamp(10px, 1cqi, 14px);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--board-border-soft);
+  border-inline-start: 2px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.board-log-item.is-good { border-inline-start-color: var(--board-good); }
+.board-log-item.is-evil { border-inline-start-color: var(--board-evil); }
+.board-log-item.is-quest { background: rgba(255, 255, 255, 0.045); }
+
+.board-log-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.board-log-round {
+  font-size: clamp(0.64rem, 0.8cqi, 0.82rem);
+  font-weight: 600;
+  color: var(--stone);
+}
+
+.board-log-type {
+  font-size: clamp(0.62rem, 0.76cqi, 0.78rem);
+  color: var(--stone);
+}
+
+.board-log-badge {
+  font-size: clamp(0.62rem, 0.78cqi, 0.8rem);
+  font-weight: 700;
+  padding: 0.15em 0.6em;
+  border-radius: 9999px;
+}
+
+.board-log-badge.is-good {
+  background: var(--board-good-soft);
+  color: #96eae5;
+}
+
+.board-log-badge.is-evil {
+  background: var(--board-evil-soft);
+  color: #ff9c93;
+}
+
+.board-log-body,
+.board-log-votes {
+  font-size: clamp(0.7rem, 0.88cqi, 0.9rem);
+  line-height: 1.45;
+  color: var(--graphite);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.board-log-body strong { color: var(--ink); font-weight: 600; }
+
+.board-log-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--stone);
+  font-size: clamp(0.76rem, 0.95cqi, 0.95rem);
+}
+
+/* Lobby Guide inside right column */
+.board-guide-content {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.3cqb, 16px);
+}
+
+.board-privacy-callout {
+  padding: clamp(10px, 1.2cqb, 14px);
+  border-radius: 8px;
+  background: rgba(82, 183, 178, 0.08);
+  border: 1px solid rgba(82, 183, 178, 0.3);
+}
+
+.board-privacy-title {
+  font-size: clamp(0.74rem, 0.95cqi, 0.95rem);
+  font-weight: 600;
+  color: #96eae5;
+  margin-block-end: 4px;
+}
+
+.board-privacy-callout p {
+  margin: 0;
+  font-size: clamp(0.68rem, 0.85cqi, 0.86rem);
+  line-height: 1.5;
+  color: var(--graphite);
+}
+
+.board-ref-table-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.board-ref-title {
+  font-size: clamp(0.7rem, 0.88cqi, 0.9rem);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.board-ref-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: clamp(0.66rem, 0.84cqi, 0.86rem);
+}
+
+.board-ref-table th,
+.board-ref-table td {
+  padding: clamp(4px, 0.65cqb, 8px) clamp(6px, 0.6cqi, 10px);
+  text-align: center;
+  border-block-end: 1px solid var(--board-border-soft);
+}
+
+.board-ref-table th {
+  color: var(--stone);
+  font-weight: 500;
+}
+
+.board-ref-table tr.is-current-count {
+  background: var(--board-gold-soft);
+}
+
+.board-ref-table tr.is-current-count td {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.board-two-fail-cell {
+  color: var(--board-evil);
+  font-weight: 700;
+}
+
+.board-ref-footnote {
+  font-size: clamp(0.62rem, 0.76cqi, 0.78rem);
+  color: var(--stone);
+  line-height: 1.4;
+}
+
+/* ---------------- Center States (Entry / Loading / Not Found) ---------------- */
+.board-center-panel {
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+}
+
+.board-state-card {
+  inline-size: min(520px, 88cqi);
+  padding: clamp(20px, 3cqi, 40px);
+  border-radius: 16px;
+  background: var(--board-panel);
+  border: 1px solid var(--board-border);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.4cqb, 18px);
+}
+
+.board-state-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.1cqi, 2rem);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+
+.board-state-desc {
+  margin: 0;
+  font-size: clamp(0.82rem, 1.05cqi, 1rem);
+  line-height: 1.6;
+  color: var(--graphite);
+}
+
+.board-code-form {
+  display: flex;
+  gap: 10px;
+  inline-size: 100%;
+  max-inline-size: 380px;
+  margin-block-start: 4px;
+}
+
+.board-code-input {
+  flex: 1;
+  min-inline-size: 0;
+  background: var(--board-panel-elevated);
+  border: 1px solid var(--board-border);
+  border-radius: 9999px;
+  padding: 12px 18px;
+  color: var(--ink);
+  font-size: 16px;
+  text-align: center;
+  letter-spacing: 0.16em;
+  font-weight: 600;
+}
+
+.board-code-input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.board-primary-btn {
+  padding: 12px 22px;
+  border-radius: 9999px;
+  background: var(--ink);
+  color: #0a0a0a;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.board-primary-btn:hover {
+  opacity: 0.9;
+}
+
+.board-ghost-btn {
+  padding: 8px 16px;
+  border-radius: 9999px;
+  background: transparent;
+  border: 1px solid var(--board-border);
+  color: var(--stone);
+  font-size: 13px;
+}
+
+.board-ghost-btn:hover {
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* ---------------- Compact Header Launch Pill in Mobile/Player Mode ---------------- */
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-board-btn {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  background: transparent;
+  border: 1px solid var(--hairline);
+  color: var(--graphite);
+  white-space: nowrap;
+}
+
+.header-board-btn:hover {
+  color: var(--ink);
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ---------------- Waiting Room Public Board Banner Button ---------------- */
+.board-launch-row {
+  margin-block-end: 4px;
+}
+
+.btn-board-launch {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 9999px;
+  background: rgba(82, 183, 178, 0.1);
+  border: 1px solid rgba(82, 183, 178, 0.4);
+  color: #96eae5;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+}
+
+.btn-board-launch:hover {
+  background: rgba(82, 183, 178, 0.18);
+  border-color: rgba(82, 183, 178, 0.65);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-stage *,
+  .board-stage *::before,
+  .board-stage *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

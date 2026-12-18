@@ -5,17 +5,23 @@
   --surface-elevated: #1a1a1a;
   
   --ink: #ffffff;
-  --graphite: rgba(255, 255, 255, 0.7);
+  --graphite: rgba(255, 255, 255, 0.72);
   --stone: rgba(255, 255, 255, 0.5);
   
   --hairline: rgba(255, 255, 255, 0.1);
   --hairline-soft: rgba(255, 255, 255, 0.05);
   
-  /* Retain minimal faction colors for gameplay but keep them muted */
-  --good-blue: rgba(69, 162, 158, 0.85);
-  --evil-red: rgba(231, 76, 60, 0.85);
+  /* Semantic Aliases & Restrained Faction Accents */
+  --text-light: var(--ink);
+  --text-main: var(--graphite);
+  --text-muted: var(--stone);
+  --gold-primary: #d4af37;
+  --gold-secondary: rgba(212, 175, 55, 0.75);
+  --good-blue: rgba(69, 162, 158, 0.9);
+  --evil-red: rgba(231, 76, 60, 0.9);
   
-  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --radius-md: 10px;
+  --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 body.dark-theme {

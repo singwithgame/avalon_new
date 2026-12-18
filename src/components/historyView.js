@@ -1,12 +1,14 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { escapeHtml } from '../utils/domUtils.js';
 export function renderHistoryView(container, historyItems, callbacks) {
   const renderItem = ([id, game]) => {
     const dateStr = game.date || (game.timestamp ? new Date(game.timestamp).toLocaleString('ko-KR') : '날짜 없음');
+    const safeId = escapeHtml(id);
     return `
-    <div class="history-item" data-id="${id}">
-      <div class="history-title">${dateStr} - 방 ${game.roomId}</div>
-      <button class="delete-btn" data-id="${id}">🗑️</button>
+    <div class="history-item" data-id="${safeId}">
+      <div class="history-title">${escapeHtml(dateStr)} - 방 ${escapeHtml(game.roomId)}</div>
+      <button class="delete-btn" data-id="${safeId}">🗑️</button>
     </div>
     `;
   };

@@ -3,8 +3,8 @@ import { escapeHtml } from '../../utils/domUtils.js';
 export function renderConfirmBox(gameState, playData, myUserId, playersData, isHost) {
   const isConfirmed = playData.confirmations && playData.confirmations[myUserId];
   const unconfirmed = playData.playerOrder.filter(id => !playData.confirmations || !playData.confirmations[id]);
-  const uNames = unconfirmed.map(id => playersData[id].nickname).join(', ');
-  
+  const uNames = unconfirmed.map(id => escapeHtml(playersData[id]?.nickname || '?')).join(', ');
+
   let headerHtml = "";
   if (gameState === 'vote_result') {
     const isPassed = playData.lastVoteResult.passed;
@@ -23,7 +23,7 @@ export function renderConfirmBox(gameState, playData, myUserId, playersData, isH
   return `
     <div class="phase-box confirm-box">
       ${headerHtml}
-      <hr style="border-color: #333; margin: 15px 0;">
+      <hr style="border-color: var(--hairline); margin: 15px 0;">
       ${isConfirmed
         ? `<p class="good-text">다른 플레이어를 기다리는 중입니다... (${playData.playerOrder.length - unconfirmed.length}/${playData.playerOrder.length})</p>
            <p class="evil-text" style="font-size: 0.8rem; margin-top: 5px;">미확인: ${uNames}</p>`

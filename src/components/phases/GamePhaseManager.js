@@ -14,7 +14,7 @@ let htmlCache = {
   content: ''
 };
 
-export function renderGamePhase(container, gameState, playData, myUserId, playersData, isHost, myDecryptedRole, myDecryptedSecrets, callbacks) {
+export function renderGamePhase(container, gameState, playData, myUserId, playersData, isHost, myDecryptedRole, myDecryptedSecrets, callbacks, myKnownAllyIds = []) {
   const myRole = myDecryptedRole || playersData[myUserId]?.role || '???';
   const totalPlayers = playData.playerOrder.length;
 
@@ -33,7 +33,7 @@ export function renderGamePhase(container, gameState, playData, myUserId, player
   // 2. 각 영역별 HTML 문자열 생성
   const headerHtml = renderRoleHeader(myRole, myDecryptedSecrets);
   const scoreboardHtml = renderScoreboard(playData, totalPlayers, playersData);
-  const contentHtml = renderPhaseContent(gameState, playData, myUserId, playersData, isHost, myRole);
+  const contentHtml = renderPhaseContent(gameState, playData, myUserId, playersData, isHost, myRole, myKnownAllyIds);
 
   // 3. String Compare를 통한 선택적 렌더링 (DOM 파괴 방지)
   const hContainer = document.getElementById('ph-header-container');
@@ -60,12 +60,12 @@ export function renderGamePhase(container, gameState, playData, myUserId, player
   }
 }
 
-function renderPhaseContent(gameState, playData, myUserId, playersData, isHost, myRole) {
+function renderPhaseContent(gameState, playData, myUserId, playersData, isHost, myRole, myKnownAllyIds) {
   if (gameState === 'team_selection') return renderTeamSelection(playData, playersData, myUserId);
   if (gameState === 'team_voting') return renderTeamVoting(playData, myUserId, playersData);
   if (gameState === 'vote_result' || gameState === 'quest_result') return renderConfirmBox(gameState, playData, myUserId, playersData, isHost);
-  if (gameState === 'quest_voting') return renderQuestVoting(playData, myUserId, playersData);
-  if (gameState === 'assassin_phase') return renderAssassin(playData, playersData, myRole);
+  if (gameState === 'quest_voting') return renderQuestVoting(playData, myUserId, playersData, myRole);
+  if (gameState === 'assassin_phase') return renderAssassin(playData, playersData, myRole, myUserId, myKnownAllyIds);
   if (gameState === 'game_over') return renderGameOver(playData, playersData, isHost);
   return `<div>Loading...</div>`;
 }

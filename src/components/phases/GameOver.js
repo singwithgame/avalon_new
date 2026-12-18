@@ -3,22 +3,29 @@ import { escapeHtml } from '../../utils/domUtils.js';
 import { ROLES } from '../../logic/constants.js';
 
 export function renderGameOver(playData, playersData, isHost) {
+  const revealedRoles = playData.revealedRoles || {};
+  const getRole = (id) => revealedRoles[id] || playersData[id]?.role || '???';
   const target = playData.assassinatedTarget;
+  const targetName = target ? escapeHtml(playersData[target]?.nickname || '대상') : '';
+  const assassinationSuccess = typeof playData.assassinationSuccess === 'boolean'
+    ? playData.assassinationSuccess
+    : (target ? getRole(target) === ROLES.MERLIN : false);
+
   let winText = "";
   if (playData.voteTrack >= 5) winText = "투표 5연속 부결: 악 진영 승리!";
-  else if ((playData.questResults||[]).filter(r=>r==='fail').length >= 3) winText = "원정 3회 실패: 악 진영 승리!";
+  else if ((playData.questResults || []).filter(r => r === 'fail').length >= 3) winText = "원정 3회 실패: 악 진영 승리!";
   else if (target) {
-    if (playersData[target].role === ROLES.MERLIN) winText = `멀린 암살 성공(${escapeHtml(playersData[target].nickname)}): 악 진영 역전승!`;
-    else winText = `멀린 암살 실패(${escapeHtml(playersData[target].nickname)}): 선 진영 승리!`;
+    if (assassinationSuccess) winText = `멀린 암살 성공(${targetName}): 악 진영 역전승!`;
+    else winText = `멀린 암살 실패(${targetName}): 선 진영 승리!`;
   } else winText = "선 진영 최종 승리!";
-  
+
   return `
     <div class="phase-box">
       <h2 style="color: var(--gold-primary);">🏆 게임 종료</h2>
       <h3 style="margin-bottom: 20px;">${winText}</h3>
       <ul style="text-align: left; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px;">
         ${playData.playerOrder.map(id => `
-          <li>${escapeHtml(playersData[id].nickname)} - <b>${playersData[id].role}</b></li>
+          <li>${escapeHtml(playersData[id]?.nickname)} - <b>${escapeHtml(getRole(id))}</b></li>
         `).join('')}
       </ul>
       ${isHost ? `

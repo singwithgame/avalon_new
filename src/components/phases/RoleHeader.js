@@ -1,4 +1,5 @@
 import { ROLES } from '../../logic/constants.js';
+import { escapeHtml } from '../../utils/domUtils.js';
 
 export function renderRoleHeader(myRole, secretList) {
   let roleDesc = "";
@@ -19,7 +20,7 @@ export function renderRoleHeader(myRole, secretList) {
       <div class="role-header" style="justify-content: center; position: relative;">
         <span>당신의 정체는</span>
         <button id="toggleRoleBtn" class="btn-secondary" style="margin-top: 10px;">👀 내 정체 확인하기</button>
-        <h2 id="myRoleDisplay" class="${teamClass}" style="display: none; margin-top: 10px;">${myRole}</h2>
+        <h2 id="myRoleDisplay" class="${teamClass}" style="display: none; margin-top: 10px;">${escapeHtml(myRole)}</h2>
       </div>
       <div id="roleDetailsArea" style="display: none;">
         <p class="role-desc">${roleDesc}</p>

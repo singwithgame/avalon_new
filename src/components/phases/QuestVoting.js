@@ -1,12 +1,21 @@
 // src/components/phases/QuestVoting.js
 import { ROLES } from '../../logic/constants.js';
 
-export function renderQuestVoting(playData, myUserId, playersData) {
-  const isMyTurn = playData.proposedTeam.includes(myUserId);
-  const myRole = playersData[myUserId].role;
-  const isEvil = [ROLES.ASSASSIN, ROLES.MORGANA, ROLES.MODRED, ROLES.OBERON, ROLES.MINION].includes(myRole);
-  
+export function renderQuestVoting(playData, myUserId, playersData, myRole) {
+  const isMyTurn = (playData.proposedTeam || []).includes(myUserId);
+  const resolvedRole = myRole || playersData[myUserId]?.role;
+  const isEvil = [ROLES.ASSASSIN, ROLES.MORGANA, ROLES.MODRED, ROLES.OBERON, ROLES.MINION].includes(resolvedRole);
+  const alreadyVoted = Boolean(playData.questVotes && playData.questVotes[myUserId]);
+
   if (isMyTurn) {
+    if (alreadyVoted) {
+      return `
+        <div class="phase-box" style="border: 1px solid var(--good-blue);">
+          <h3>⚔️ 비밀 원정 수행</h3>
+          <p class="good-text">투표 제출 완료. 다른 대원을 기다립니다.</p>
+        </div>
+      `;
+    }
     return `
       <div class="phase-box" style="border: 1px solid var(--good-blue);">
         <h3>⚔️ 비밀 원정 수행</h3>
