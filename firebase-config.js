@@ -21,20 +21,23 @@ const app = initializeApp(firebaseConfig);
 export const db = getDatabase(app);
 export const auth = getAuth(app);
 
+// Firebase Console > Authentication > Sign-in method에서 '익명(Anonymous)'을 켠 뒤 true로 변경하세요.
+export const ENABLE_ANONYMOUS_AUTH = false;
+
 let authInitPromise = null;
 
 /**
  * Firebase 익명 인증을 시도합니다.
- * 콘솔에서 익명 인증이 활성화되어 있으면 auth.uid를 반환하고,
- * 미활성화 상태여도 앱이 중단되지 않도록 null로 안전하게 폴백합니다.
+ * ENABLE_ANONYMOUS_AUTH가 false이면 불필요한 403 요청을 보내지 않고 즉시 null을 반환합니다.
  */
 export async function ensureAnonymousAuth() {
+  if (!ENABLE_ANONYMOUS_AUTH) return null;
   if (auth.currentUser) return auth.currentUser.uid;
   if (!authInitPromise) {
     authInitPromise = signInAnonymously(auth)
       .then((cred) => cred?.user?.uid || null)
       .catch((err) => {
-        console.warn("Firebase 익명 인증 미활성화 또는 실패 (기존 모드로 계속 진행):", err?.code || err?.message);
+        console.warn("Firebase 익명 인증 실패 (기존 모드로 계속 진행):", err?.code || err?.message);
         return null;
       });
   }

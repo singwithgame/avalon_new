@@ -159,6 +159,11 @@ await run('phase renderers: E2EE role support, XSS escaping, and missing-player 
     confirmations: { p1: true }
   }, 'p1', players, false);
   assert.equal(cbHtml.includes('<img'), false);
+  // 1-tick skew safety: ConfirmBox must not throw when lastVoteResult / lastQuestResult has not arrived yet
+  const cbSkewVote = renderConfirmBox('vote_result', { playerOrder: ['p1', 'p2'] }, 'p1', players, false);
+  assert.equal(cbSkewVote.includes('불러오는 중'), true);
+  const cbSkewQuest = renderConfirmBox('quest_result', { playerOrder: ['p1', 'p2'] }, 'p1', players, false);
+  assert.equal(cbSkewQuest.includes('불러오는 중'), true);
   const tsHtml = renderTeamSelection({ playerOrder: ['p1', 'p2', 'missing'], leaderIndex: 0, currentQuest: 0 }, players, 'p1');
   assert.equal(tsHtml.includes('<img'), false);
   const sbHtml = renderScoreboard({ playerOrder: ['p1', 'p2', 'missing'], leaderIndex: 0, currentQuest: 0, voteTrack: 0 }, 5, players);

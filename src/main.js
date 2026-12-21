@@ -577,9 +577,22 @@ function refreshCurrentView() {
         await api.updateRoot(updates);
       },
       onDeleteRoom: async () => {
-        await api.updateRoot({
-          [`rooms/${appState.roomId}`]: null
-        });
+        const targetRoomId = appState.roomId;
+        if (!targetRoomId) return;
+        try {
+          await api.updateRoot({
+            [`rooms/${targetRoomId}`]: null
+          });
+        } catch (err) {
+          // DB 규칙이 루트 삭제를 막는 경우 하위 노드(players/playData/host)를 정리해 전원 로비로 퇴장
+          console.warn("방 루트 삭제 권한 거부, 하위 데이터 초기화로 폴백:", err?.message);
+          await api.updateRoot({
+            [`rooms/${targetRoomId}/players`]: null,
+            [`rooms/${targetRoomId}/playData`]: null,
+            [`rooms/${targetRoomId}/host`]: null,
+            [`rooms/${targetRoomId}/gameState`]: 'lobby'
+          });
+        }
       },
       onStartGame: async (options) => {
         await gameController.startGame(options);
